@@ -75,7 +75,7 @@ Logomuzdaki arı ve altıgen hatlar, Batman Anadolu Lisesi'nin baş harflerini t
 
 Proje fikirleri, bilimsel araştırma önerileri ve iş birliği talepleri için:
 
-**E-posta:** example@example.com
+**E-posta:** balarge@gmail.com
 
 ## Web Sitesi
 
