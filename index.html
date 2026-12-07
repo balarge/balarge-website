@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>BAL AR-GE — Araştırma, Geliştirme ve İnovasyon</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BAL AR-GE — Geleceği şekillendiren yenilikçi projeler, bilimsel araştırma ve teknoloji geliştirme merkezi.">
+  <meta name="author" content="BAL AR-GE">
+  <meta name="keywords" content="BAL AR-GE, Ar-Ge, İnovasyon, Teknoloji, Projeler, Mühendislik">
+  <meta name="theme-color" content="#12091c">
+
+  <!-- OpenGraph Social Meta Tags -->
+  <meta property="og:site_name" content="BAL AR-GE">
+  <meta property="og:title" content="BAL AR-GE — Araştırma, Geliştirme ve İnovasyon">
+  <meta property="og:description" content="BAL AR-GE — Geleceği şekillendiren yenilikçi projeler, bilimsel araştırma ve teknoloji geliştirme merkezi.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="./assets/logo.png">
+
+  <!-- Twitter Card Meta Tags -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="BAL AR-GE — Araştırma, Geliştirme ve İnovasyon">
+  <meta name="twitter:description" content="BAL AR-GE — Geleceği şekillendiren yenilikçi projeler, bilimsel araştırma ve teknoloji geliştirme merkezi.">
+  <meta name="twitter:image" content="./assets/logo.png">
+
+  <link rel="icon" href="./assets/logo.png" type="image/png">
+  <link rel="stylesheet" href="https://public.codepenassets.com/css/normalize-5.0.0.min.css">
+  <link rel="stylesheet" href="./style.css">
+
+  <script type="module">
+    import * as THREE from "https://cdn.skypack.dev/three@0.129.0/build/three.module.js";
+    import { GLTFLoader } from "https://cdn.skypack.dev/three@0.129.0/examples/jsm/loaders/GLTFLoader.js";
+    import { gsap } from "https://cdn.skypack.dev/gsap";
+
+    const camera = new THREE.PerspectiveCamera(
+      10,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+    camera.position.z = 13;
+
+    const scene = new THREE.Scene();
+    let bee;
+    let mixer;
+    let beeMeshes = [];
+    const loader = new GLTFLoader();
+
+    // Model URL with local-first loading and reliable fallback
+    const PRIMARY_MODEL_URL = "./assets/bee_model.glb";
+    const FALLBACK_MODEL_URL = "https://raw.githubusercontent.com/DennysDionigi/bee-glb/94253437c023643dd868592e11a0fd2c228cfe07/demon_bee_full_texture.glb";
+
+    function loadBee(url, isFallback = false) {
+      loader.load(
+        url,
+        function (gltf) {
+          bee = gltf.scene;
+          bee.scale.set(0.62, 0.62, 0.62);
+          beeMeshes = [];
+          bee.traverse((child) => {
+            if (child.isMesh) {
+              beeMeshes.push(child);
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          scene.add(bee);
+
+          mixer = new THREE.AnimationMixer(bee);
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer.clipAction(gltf.animations[0]).play();
+          }
+
+          // Apply default / saved bee color
+          applySavedBeeColor();
+
+          // Initialize model position
+          modelMove();
+
+          // Hide loader
+          const loaderEl = document.getElementById("bee-loader");
+          if (loaderEl) {
+            loaderEl.classList.add("hidden");
+          }
+        },
+        function (xhr) {
+          if (xhr.total > 0) {
+            console.log((xhr.loaded / xhr.total) * 100 + "% loaded");
+          }
+        },
+        function (error) {
+          console.warn("Could not load model from " + url, error);
+          if (!isFallback) {
+            console.log("Loading fallback model URL...");
+            loadBee(FALLBACK_MODEL_URL, true);
+          }
+        }
+      );
+    }
+
+    loadBee(PRIMARY_MODEL_URL);
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.getElementById("container3D").appendChild(renderer.domElement);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.3);
+    scene.add(ambientLight);
+
+    const topLight = new THREE.DirectionalLight(0xffffff, 1);
+    topLight.position.set(500, 500, 500);
+    scene.add(topLight);
+
+    const rimLight = new THREE.DirectionalLight(0xf5b700, 0.55);
+    rimLight.position.set(-300, 200, -200);
+    scene.add(rimLight);
+
+    const reRender3D = () => {
+      requestAnimationFrame(reRender3D);
+      renderer.render(scene, camera);
+      if (mixer) mixer.update(0.016);
+    };
+    reRender3D();
+
+    // Exact keyframe positions and rotations for all sections
+    let arrPositionModel = [
+      {
+        id: "banner",
+        position: { x: 0, y: -0.6, z: 0 },
+        rotation: { x: 0.1, y: 1.4, z: 0 }
+      },
+      {
+        id: "hakkimizda",
+        position: { x: 1.45, y: -0.65, z: -3.5 },
+        rotation: { x: 0.25, y: -0.65, z: 0.15 }
+      },
+      {
+        id: "ekibimiz",
+        position: { x: -1.45, y: -0.65, z: -3.5 },
+        rotation: { x: 0.2, y: 0.65, z: -0.15 }
+      },
+      {
+        id: "projelerimiz",
+        position: { x: 1.45, y: -0.65, z: -3.5 },
+        rotation: { x: 0.25, y: -0.7, z: 0.15 }
+      },
+      {
+        id: "yaptiklarimiz",
+        position: { x: -1.45, y: -0.65, z: -3.5 },
+        rotation: { x: 0.15, y: 0.7, z: -0.15 }
+      },
+      {
+        id: "vizyon-misyon",
+        position: { x: 1.45, y: -0.65, z: -3.5 },
+        rotation: { x: 0.25, y: -0.6, z: 0.15 }
+      },
+      {
+        id: "hedeflerimiz",
+        position: { x: -1.45, y: -0.65, z: -3.5 },
+        rotation: { x: 0.2, y: 0.6, z: -0.15 }
+      }
+    ];
+
+    const modelMove = (instant = false) => {
+      if (!bee) return;
+      const sections = document.querySelectorAll(".section");
+      let currentSection = "banner";
+      sections.forEach((section) => {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= window.innerHeight / 2) {
+          currentSection = section.id;
+        }
+      });
+      let position_active = arrPositionModel.findIndex(
+        (val) => val.id == currentSection
+      );
+      if (position_active >= 0) {
+        let new_coordinates = arrPositionModel[position_active];
+        gsap.to(bee.position, {
+          x: new_coordinates.position.x,
+          y: new_coordinates.position.y,
+          z: new_coordinates.position.z,
+          duration: instant ? 0.05 : 3,
+          ease: "power1.out"
+        });
+        gsap.to(bee.rotation, {
+          x: new_coordinates.rotation.x,
+          y: new_coordinates.rotation.y,
+          z: new_coordinates.rotation.z,
+          duration: instant ? 0.05 : 3,
+          ease: "power1.out"
+        });
+      }
+    };
+
+    window.jumpToSection = function(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => modelMove(false), 200);
+        setTimeout(() => modelMove(false), 600);
+      }
+    };
+
+    window.addEventListener("scroll", () => {
+      if (bee) {
+        modelMove(false);
+      }
+    });
+
+    function handleHashScroll() {
+      if (window.location.hash) {
+        const target = document.querySelector(window.location.hash);
+        if (target) {
+          target.scrollIntoView();
+          setTimeout(modelMove, 100);
+          setTimeout(modelMove, 400);
+        }
+      }
+    }
+    window.addEventListener("hashchange", handleHashScroll);
+    setTimeout(handleHashScroll, 400);
+
+    window.addEventListener("resize", () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    });
+
+    // --- Dynamic Bee Color Presets & Customization ---
+    const beeColorPresets = {
+      balarge: { dual: true, primary: 0xf5b700, secondary: 0x7c2ae8, emissivePrimary: 0x5c4200, emissiveSecondary: 0x3b0d75, emissiveIntensity: 0.45, rim: 0xf5b700 },
+      cyber: { color: 0xd1ff48, emissive: 0x3d4e12, emissiveIntensity: 0.35, rim: 0xd1ff48 },
+      gold: { color: 0xf5b700, emissive: 0x664400, emissiveIntensity: 0.3, rim: 0xf5b700 },
+      cyan: { color: 0x00e5ff, emissive: 0x004466, emissiveIntensity: 0.35, rim: 0x00e5ff },
+      purple: { color: 0x7c2ae8, emissive: 0x320a66, emissiveIntensity: 0.35, rim: 0x7c2ae8 },
+      original: { color: 0xffffff, emissive: 0x000000, emissiveIntensity: 0, rim: 0xffffff }
+    };
+
+    function applyBeeMaterial(colorHex, emissiveHex, emissiveIntensity, dualConfig = null) {
+      beeMeshes.forEach((mesh, idx) => {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        mats.forEach((mat) => {
+          if (mat) {
+            if (dualConfig && dualConfig.dual) {
+              const usePrimary = idx % 2 === 0;
+              mat.color.setHex(usePrimary ? dualConfig.primary : dualConfig.secondary);
+              mat.emissive.setHex(usePrimary ? dualConfig.emissivePrimary : dualConfig.emissiveSecondary);
+              mat.emissiveIntensity = dualConfig.emissiveIntensity;
+            } else {
+              mat.color.setHex(colorHex);
+              if (emissiveHex !== undefined) {
+                mat.emissive.setHex(emissiveHex);
+                mat.emissiveIntensity = emissiveIntensity;
+              }
+            }
+            mat.needsUpdate = true;
+          }
+        });
+      });
+    }
+
+    window.setBeeColorPreset = function(presetKey) {
+      const config = beeColorPresets[presetKey] || beeColorPresets.balarge;
+      if (config.dual) {
+        applyBeeMaterial(config.primary, config.emissivePrimary, config.emissiveIntensity, config);
+      } else {
+        applyBeeMaterial(config.color, config.emissive, config.emissiveIntensity);
+      }
+      rimLight.color.setHex(config.rim);
+      localStorage.setItem("balarge_bee_color", presetKey);
+      updateActiveBeeSwatch(presetKey);
+    };
+
+    window.setBeeCustomColor = function(hexStr) {
+      const colorVal = parseInt(hexStr.replace("#", "0x"), 16);
+      applyBeeMaterial(colorVal, colorVal, 0.25);
+      rimLight.color.setHex(colorVal);
+      localStorage.setItem("balarge_bee_color", hexStr);
+      updateActiveBeeSwatch(null);
+    };
+
+    function applySavedBeeColor() {
+      const saved = localStorage.getItem("balarge_bee_color") || "balarge";
+      if (saved.startsWith("#")) {
+        window.setBeeCustomColor(saved);
+      } else {
+        window.setBeeColorPreset(saved);
+      }
+    }
+
+    function updateActiveBeeSwatch(key) {
+      document.querySelectorAll(".bee-swatch").forEach(btn => {
+        if (key && btn.getAttribute("data-color-key") === key) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialTheme = urlParams.get("theme");
+      if (initialTheme) {
+        setBroCodesTheme(initialTheme);
+      }
+      const initialBee = urlParams.get("bee");
+      if (initialBee) {
+        window.setBeeColorPreset(initialBee);
+      }
+      const viewOnly = urlParams.get("view");
+      if (viewOnly) {
+        document.querySelectorAll(".section").forEach((sec) => {
+          if (sec.id !== viewOnly) {
+            sec.style.display = "none";
+          }
+        });
+        setTimeout(() => modelMove(true), 200);
+      }
+      const targetSec = urlParams.get("section") || (window.location.hash ? window.location.hash.substring(1) : null);
+      if (targetSec && !viewOnly) {
+        const el = document.getElementById(targetSec);
+        if (el) {
+          el.scrollIntoView({ behavior: 'instant', block: 'center' });
+          setTimeout(() => modelMove(true), 150);
+          setTimeout(() => modelMove(false), 600);
+        }
+      }
+      if (urlParams.get("drawer") === "open") {
+        document.getElementById("studioDrawer")?.classList.add("open");
+      }
+      const savedBee = localStorage.getItem("brocodes_bee_color") || "cyber";
+      if (!savedBee.startsWith("#")) {
+        updateActiveBeeSwatch(savedBee);
+      }
+    });
+  </script>
+
+  <script>
+    // Theme Switcher (Charcoal, Milky Pearl, Obsidian Midnight)
+    function setBroCodesTheme(themeName) {
+      document.body.classList.remove("theme-charcoal", "theme-pearl", "theme-midnight");
+      document.body.classList.add("theme-" + themeName);
+      localStorage.setItem("brocodes_studio_theme", themeName);
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        if (btn.getAttribute("data-theme") === themeName) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    function toggleStudioDrawer() {
+      const drawer = document.getElementById("studioDrawer");
+      if (drawer) {
+        drawer.classList.toggle("open");
+      }
+    }
+
+    // Intelligent Email & Redirection Handler for BroCodes
+    function contactBroCodes(e) {
+      if (e) e.preventDefault();
+      const email = "brocodesorg@gmail.com";
+      const subject = encodeURIComponent("Project Inquiry | BroCodes");
+      const body = encodeURIComponent("Hi BroCodes,\n\nI would like to discuss a project with BroCodes.\n\nProject Overview:\nTimeline:\nBudget Range:\n\nBest regards,");
+      
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${subject}&body=${body}`;
+      const mailtoUrl = `mailto:${email}?subject=${subject}&body=${body}`;
+
+      if (isMobile) {
+        window.location.href = mailtoUrl;
+      } else {
+        // Opens directly in Gmail Web compose in a new tab (works instantly in any browser)
+        const win = window.open(gmailUrl, "_blank");
+        if (!win || win.closed || typeof win.closed === "undefined") {
+          window.location.href = mailtoUrl;
+        }
+      }
+    }
+
+    function copyBroCodesEmail(btnElement) {
+      const email = "brocodesorg@gmail.com";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).then(() => {
+          showCopySuccess(btnElement);
+        }).catch(() => fallbackPrompt(email));
+      } else {
+        fallbackPrompt(email);
+      }
+    }
+
+    function showCopySuccess(el) {
+      const originalHTML = el.innerHTML;
+      el.innerHTML = "<span>Copied: brocodesorg@gmail.com ✓</span>";
+      el.style.color = "var(--accent-color)";
+      setTimeout(() => {
+        el.innerHTML = originalHTML;
+        el.style.color = "";
+      }, 2500);
+    }
+
+    function fallbackPrompt(email) {
+      prompt("BroCodes Official Email:", email);
+    }
+
+    // Initialize saved theme on load
+    document.addEventListener("DOMContentLoaded", () => {
+      const savedTheme = localStorage.getItem("brocodes_studio_theme") || "charcoal";
+      setBroCodesTheme(savedTheme);
+    });
+  </script>
+</head>
+
+<body class="theme-charcoal">
+  <!-- Loading Overlay -->
+  <div id="bee-loader" class="bee-loader">
+    <div class="loader-ring"></div>
+    <img src="./assets/logo.png" alt="BAL AR-GE" class="loader-logo">
+    <span class="loader-text">Yükleniyor...</span>
+  </div>
+  <!-- Header -->
+  <header>
+    <div class="content-fit">
+      <a href="#banner" class="logo">
+        <img src="./assets/logo.png" alt="BAL AR-GE Logo">
+        <span>BAL <span class="logo-badge">AR-GE</span></span>
+      </a>
+      <nav>
+        <ul>
+          <li><a href="#hakkimizda" onclick="jumpToSection('hakkimizda'); return false;">Hakkımızda</a></li>
+          <li><a href="#ekibimiz" onclick="jumpToSection('ekibimiz'); return false;">Ekibimiz</a></li>
+          <li><a href="#projelerimiz" onclick="jumpToSection('projelerimiz'); return false;">Projelerimiz</a></li>
+          <li><a href="#yaptiklarimiz" onclick="jumpToSection('yaptiklarimiz'); return false;">Yaptıklarımız</a></li>
+          <li><a href="#vizyon-misyon" onclick="jumpToSection('vizyon-misyon'); return false;">Vizyon & Misyon</a></li>
+          <li><a href="#hedeflerimiz" onclick="jumpToSection('hedeflerimiz'); return false;">Hedeflerimiz</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Section 1: Banner -->
+  <div class="section" id="banner">
+    <div class="content-fit">
+      <div class="banner-kicker">
+        <span>ARAŞTIRMA • GELİŞTİRME • İNOVASYON</span>
+      </div>
+      <div class="title" data-before="BAL AR-GE">BAL AR-GE</div>
+      <p class="banner-tagline">
+        Bilim, mühendislik ve yaratıcılığı bir araya getirerek geleceğin teknolojilerini bugünden tasarlıyoruz.
+      </p>
+      <div class="banner-meta">
+        <span class="meta-item">Yenilikçi Ar-Ge</span>
+        <span class="meta-divider">•</span>
+        <span class="meta-item">Yerli Teknoloji</span>
+        <span class="meta-divider">•</span>
+        <span class="meta-item">Sürdürülebilir Çözümler</span>
+      </div>
+      <a href="#hakkimizda" class="scroll-indicator">
+        <span>Keşfetmek İçin Kaydırın</span>
+        <span>↓</span>
+      </a>
+    </div>
+    <img src="./assets/flower.png" class="decorate" alt="Çiçek dekoru" style="width: 30vw; max-width: 380px; bottom: 0; right: 0;">
+    <img src="./assets/leaf.png" class="decorate" alt="Yaprak dekoru" style="width: 24vw; max-width: 300px; bottom: 0; left: 0;">
+  </div>
+
+  <!-- Section 2: Hakkımızda -->
+  <div class="section" id="hakkimizda">
+    <div class="content-fit">
+      <div class="des">
+        <span class="sub-label">BİZ KİMİZ?</span>
+        <div class="title">HAKKIMIZDA</div>
+        <p>
+          BAL AR-GE, disiplinlerarası mühendislik ve bilimsel araştırma kültürünü merkeze alan yenilikçi bir araştırma ve geliştirme ekibidir. Doğadaki kolektif çalışma disiplininden ilham alarak; yazılım, donanım, yapay zekâ ve sürdürülebilir teknolojiler alanında katma değeri yüksek, özgün çözümler üretiyoruz.
+        </p>
+        <div class="feature-pills">
+          <div class="feature-pill">
+            <div class="pill-head">Bilimsel Yaklaşım</div>
+            <div class="pill-desc">Veriye dayalı araştırma, test ve doğrulama süreçleriyle güvenilir ve ölçülebilir sonuçlar.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Hızlı Prototipleme</div>
+            <div class="pill-desc">Fikirden çalışan ürüne uzanan çevik tasarım, analiz ve mühendislik döngüsü.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Kolektif Zeka</div>
+            <div class="pill-desc">Farklı uzmanlık alanlarının ortak bir hedef etrafında yüksek sinerjiyle çalışması.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Sürdürülebilirlik</div>
+            <div class="pill-desc">Çevreye ve topluma uzun vadeli fayda sağlayan sorumlu teknoloji üretimi.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Ekibimiz -->
+  <div class="section" id="ekibimiz">
+    <div class="content-fit">
+      <div class="des">
+        <span class="sub-label">KOVANIN MİMARLARI</span>
+        <div class="title">EKİBİMİZ</div>
+        <p>
+          Alanında uzman araştırmacılar, yazılım geliştiriciler, tasarımcılar ve mühendislerden oluşan dinamik ekibimizle her projeye aynı titizlik ve yenilikçi bakış açısıyla yaklaşıyoruz.
+        </p>
+        <div class="feature-pills">
+          <div class="feature-pill">
+            <div class="pill-head">Ar-Ge ve Yapay Zekâ</div>
+            <div class="pill-desc">Algoritma geliştirme, veri analitiği ve akıllı karar destek sistemleri.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Yazılım ve Sistem Mimarisi</div>
+            <div class="pill-desc">Yüksek performanslı web, mobil ve gömülü yazılım çözümleri.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Tasarım ve Kullanıcı Deneyimi</div>
+            <div class="pill-desc">Kullanıcı odaklı arayüzler, 3D görselleştirme ve modern marka kimliği.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Donanım ve Mekatronik</div>
+            <div class="pill-desc">Sensör entegrasyonu, prototip üretimi ve kapsamlı saha testleri.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4: Projelerimiz -->
+  <div class="section" id="projelerimiz">
+    <div class="content-fit">
+      <div class="des">
+        <span class="sub-label">YENİLİKÇİ ÇÖZÜMLER</span>
+        <div class="title">PROJELERİMİZ</div>
+        <p>
+          Gerçek dünya problemlerine odaklanan, ölçeklenebilir ve özgün Ar-Ge projeleri geliştiriyoruz. Her projemiz, teorik bilgiyi pratik ve kalıcı etkiye dönüştürme vizyonumuzun bir parçasıdır.
+        </p>
+        <div class="tech-stack-row">
+          <span class="tech-tag">Akıllı Otomasyon Sistemleri</span>
+          <span class="tech-tag">Veri ve Yapay Zekâ Platformları</span>
+          <span class="tech-tag">3D Web ve İnteraktif Simülasyonlar</span>
+          <span class="tech-tag">Enerji ve Verimlilik Teknolojileri</span>
+          <span class="tech-tag">Güvenli Altyapı Çözümleri</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 5: Yaptıklarımız -->
+  <div class="section" id="yaptiklarimiz">
+    <div class="content-fit">
+      <div class="des">
+        <span class="sub-label">SAHADAKİ ETKİMİZ</span>
+        <div class="title">YAPTIKLARIMIZ</div>
+        <p>
+          Bugüne kadar geliştirdiğimiz prototipler, tamamladığımız teknik araştırmalar ve hayata geçirdiğimiz dijital ürünlerle sektörde ve teknolojik ekosistemde somut çıktılar ürettik.
+        </p>
+        <div class="feature-pills">
+          <div class="feature-pill">
+            <div class="pill-head">Özgün Ürün Geliştirme</div>
+            <div class="pill-desc">Sıfırdan tasarlanıp uçtan uca devreye alınan yazılım ve donanım sistemleri.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Teknik Danışmanlık</div>
+            <div class="pill-desc">Kurumlara özel Ar-Ge yol haritası, sistem mimarisi ve süreç optimizasyonu.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Yarışma ve İnovasyon</div>
+            <div class="pill-desc">Ulusal ve uluslararası teknoloji platformlarında aktif temsil ve dereceler.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Açık Bilgi Paylaşımı</div>
+            <div class="pill-desc">Teknik dokümantasyon, yayınlar ve topluluk odaklı bilgi transferi.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 6: Vizyon ve Misyonumuz -->
+  <div class="section" id="vizyon-misyon">
+    <div class="content-fit">
+      <div class="des">
+        <span class="sub-label">İLKELERİMİZ</span>
+        <div class="title">VİZYON VE MİSYONUMUZ</div>
+        <div class="feature-pills">
+          <div class="feature-pill">
+            <div class="pill-head">Vizyonumuz</div>
+            <div class="pill-desc">
+              Yenilikçi Ar-Ge çalışmalarıyla ulusal ve uluslararası düzeyde referans gösterilen, teknoloji üreten ve geleceğe yön veren öncü bir inovasyon merkezi olmak.
+            </div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">Misyonumuz</div>
+            <div class="pill-desc">
+              Bilimsel merakı mühendislik disipliniyle birleştirerek; topluma, sektöre ve doğaya değer katan, sürdürülebilir ve yüksek kaliteli teknolojiler geliştirmek.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 7: Hedeflerimiz -->
+  <div class="section" id="hedeflerimiz">
+    <div class="content-fit">
+      <div class="des">
+        <span class="sub-label">GELECEK YOL HARİTAMIZ</span>
+        <div class="title">HEDEFLERİMİZ</div>
+        <p class="contact-intro">
+          BAL AR-GE olarak her yeni gün daha ileriye bakıyor, etki alanımızı genişletecek somut hedefler doğrultusunda ilerliyoruz.
+        </p>
+        <div class="feature-pills">
+          <div class="feature-pill">
+            <div class="pill-head">01 • Kısa Vadeli Hedef</div>
+            <div class="pill-desc">Mevcut Ar-Ge prototiplerini kapsamlı saha testleriyle olgunlaştırıp son kullanıcıya sunmak.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">02 • Orta Vadeli Hedef</div>
+            <div class="pill-desc">Üniversite-sanayi iş birliklerini güçlendirerek yeni patent, faydalı model ve ürünler üretmek.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">03 • Uzun Vadeli Hedef</div>
+            <div class="pill-desc">Global ölçekte rekabet eden yerli teknoloji çözümleriyle sektörde kalıcı etki yaratmak.</div>
+          </div>
+          <div class="feature-pill">
+            <div class="pill-head">04 • Ekip ve Ekosistem</div>
+            <div class="pill-desc">Genç araştırmacı ve mühendislere ilham veren güçlü bir inovasyon ekosistemi kurmak.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo-row">
+          <img src="./assets/logo.png" alt="BAL AR-GE Logo">
+          <span>BAL AR-GE</span>
+        </div>
+        <p class="footer-desc">
+          Bilim, mühendislik ve yaratıcılığı bir araya getirerek geleceğin teknolojilerini bugünden tasarlayan yenilikçi araştırma ve geliştirme merkezi.
+        </p>
+      </div>
+      <div class="footer-col">
+        <h4>Kurumsal</h4>
+        <ul>
+          <li><a href="#hakkimizda" onclick="jumpToSection('hakkimizda'); return false;">Hakkımızda</a></li>
+          <li><a href="#ekibimiz" onclick="jumpToSection('ekibimiz'); return false;">Ekibimiz</a></li>
+          <li><a href="#vizyon-misyon" onclick="jumpToSection('vizyon-misyon'); return false;">Vizyon ve Misyonumuz</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Çalışmalarımız</h4>
+        <ul>
+          <li><a href="#projelerimiz" onclick="jumpToSection('projelerimiz'); return false;">Projelerimiz</a></li>
+          <li><a href="#yaptiklarimiz" onclick="jumpToSection('yaptiklarimiz'); return false;">Yaptıklarımız</a></li>
+          <li><a href="#hedeflerimiz" onclick="jumpToSection('hedeflerimiz'); return false;">Hedeflerimiz</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 BAL AR-GE. Tüm hakları saklıdır.</span>
+      <span>Araştırma • Geliştirme • İnovasyon</span>
+    </div>
+  </footer>
+
+  <!-- 3D Canvas Container -->
+  <div id="container3D"></div>
+</body>
+
+</html>
